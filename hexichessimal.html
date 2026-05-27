@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Hexichessimal - a hex-based strategy game with warriors, archers, castles, and dice combat.">
+<title>Hexichessimal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.3.2/pixi.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0c14;
+    font-family: 'Rajdhani', sans-serif;
+    color: #c8ccd4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #header {
+    width: 100%;
+    max-width: 1420px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px 6px;
+  }
+
+  #header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #e0e4ec;
+    text-transform: uppercase;
+  }
+
+  #turn-info {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    padding: 4px 14px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  #game-wrap {
+    position: relative;
+    margin-top: 6px;
+  }
+
+  canvas { display: block; border-radius: 8px; }
+
+  #hud {
+    width: 100%;
+    max-width: 1420px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    gap: 12px;
+  }
+
+  .hud-score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    padding: 6px 16px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .hud-player {
+    background: rgba(56,140,255,0.12);
+    border: 1px solid rgba(56,140,255,0.3);
+    color: #5eaaff;
+  }
+
+  .hud-ai {
+    background: rgba(255,70,70,0.12);
+    border: 1px solid rgba(255,70,70,0.3);
+    color: #ff6b6b;
+  }
+
+  .hud-score.active {
+    box-shadow: 0 0 0 2px currentColor, 0 0 12px rgba(255,216,102,0.4);
+    filter: brightness(1.15);
+  }
+
+  #msg {
+    font-size: 15px;
+    text-align: center;
+    flex: 1;
+    letter-spacing: 0.5px;
+    min-height: 22px;
+  }
+
+  #combat-log {
+    width: 100%;
+    max-width: 1420px;
+    min-height: 26px;
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    padding: 0 20px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  #combat-log.visible { opacity: 1; }
+  #combat-log .atk { color: #5eaaff; }
+  #combat-log .def { color: #ff6b6b; }
+  #combat-log .neu { color: #8a8ea0; }
+  #combat-log .die { color: #ffd866; }
+  #combat-log .tb { color: #7ecc6a; }
+  #combat-log .rw { color: #5eee7a; }
+  #combat-log .rl { color: #ff6b6b; }
+  #combat-log .rd { color: #aab0c0; }
+
+  #controls {
+    width: 100%;
+    max-width: 1420px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 20px 4px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 1px;
+    padding: 8px 20px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    color: #c8ccd4;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  button:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.25);
+    color: #fff;
+  }
+
+  button.active {
+    background: rgba(56,140,255,0.15);
+    border-color: rgba(56,140,255,0.5);
+    color: #5eaaff;
+  }
+
+  #end-btn {
+    background: rgba(56,140,255,0.2);
+    border-color: rgba(56,140,255,0.4);
+    color: #5eaaff;
+  }
+
+  #end-btn:hover { background: rgba(56,140,255,0.3); }
+
+  #legend {
+    width: 100%;
+    max-width: 1420px;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    padding: 6px 20px 14px;
+    flex-wrap: wrap;
+  }
+
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    color: #8a8ea0;
+  }
+
+  .leg-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .leg-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #aab0c4;
+  }
+
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10,12,20,0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  #overlay.show { pointer-events: all; opacity: 1; }
+
+  #overlay-msg {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    margin-bottom: 16px;
+  }
+
+  #overlay button { font-size: 16px; padding: 10px 30px; margin-top: 8px; }
+
+  .sep { width: 1px; height: 20px; background: rgba(255,255,255,0.08); align-self: center; }
+
+  #dice-overlay {
+    display: none;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    background: rgba(10,12,20,0.92);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 14px;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 0 40px rgba(0,0,0,0.6);
+  }
+  #dice-overlay.show { display: flex; }
+  #dice-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #c8ccd4;
+    margin-bottom: 6px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  #dice-result {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #ffd866;
+    margin-top: 6px;
+    text-align: center;
+    min-height: 16px;
+  }
+  #dice-canvas-wrap canvas { border-radius: 8px; }
+
+  button.toggle-on {
+    background: rgba(255,216,102,0.15);
+    border-color: rgba(255,216,102,0.4);
+    color: #ffd866;
+  }
+
+  /* ===== SPLIT PICKER (warriors + archers) ===== */
+  #split-overlay {
+    display: none;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    z-index: 22;
+    background: rgba(10,12,20,0.95);
+    border: 1px solid rgba(255,216,102,0.4);
+    border-radius: 12px;
+    padding: 18px 22px;
+    min-width: 320px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.7);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  #split-overlay.show { display: flex; }
+  #split-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #ffd866;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .split-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .split-row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #c8ccd4;
+  }
+  .split-row-head .val {
+    font-size: 18px;
+    color: #fff;
+    font-weight: 700;
+  }
+  .split-row-head .max {
+    font-size: 10px;
+    color: #6a6e80;
+  }
+  .split-row input[type=range] {
+    width: 100%;
+    accent-color: #ffd866;
+  }
+  #split-total-row {
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #8a8e9a;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  #split-total-row .val {
+    color: #ffd866;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  #split-buttons { display: flex; gap: 10px; margin-top: 4px; justify-content: center; }
+  #split-buttons button {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    padding: 7px 16px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.05);
+    color: #c8ccd4;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  #split-confirm {
+    border-color: rgba(255,216,102,0.5) !important;
+    color: #ffd866 !important;
+  }
+  #split-buttons button:hover { background: rgba(255,255,255,0.12); }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Hexichessimal</h1>
+  <div id="turn-info">Turn <span id="turn-num">1</span></div>
+</div>
+
+<main id="game-wrap">
+  <div id="pixi-container"></div>
+  <div id="overlay">
+    <div id="overlay-msg" role="status" aria-live="polite"></div>
+    <button id="overlay-btn">Play Again</button>
+  </div>
+  <div id="dice-overlay">
+    <div id="dice-label">ATTACK ROLL</div>
+    <div id="dice-canvas-wrap"></div>
+    <div id="dice-result"></div>
+  </div>
+  <div id="split-overlay">
+    <div id="split-title">Send Troops</div>
+
+    <div class="split-row">
+      <div class="split-row-head">
+        <span>Warriors</span>
+        <span><span id="split-w-count" class="val">0</span> <span class="max">/ <span id="split-w-max">0</span></span></span>
+      </div>
+      <input id="split-w-slider" type="range" min="0" max="0" value="0">
+    </div>
+
+    <div class="split-row">
+      <div class="split-row-head">
+        <span>Archers</span>
+        <span><span id="split-a-count" class="val">0</span> <span class="max">/ <span id="split-a-max">0</span></span></span>
+      </div>
+      <input id="split-a-slider" type="range" min="0" max="0" value="0">
+    </div>
+
+    <div id="split-total-row">Total: <span id="split-total" class="val">0</span></div>
+
+    <div id="split-buttons">
+      <button id="split-cancel">Cancel</button>
+      <button id="split-confirm">Confirm</button>
+    </div>
+  </div>
+</main>
+
+<div id="hud">
+  <div class="hud-score hud-player">YOU: <span id="score-p">0</span></div>
+  <div id="msg">Select one of your hexes</div>
+  <div class="hud-score hud-ai">AI: <span id="score-a">0</span></div>
+</div>
+
+<div id="combat-log"></div>
+
+<div id="controls">
+  <button id="dice-toggle" class="toggle-on">3D Dice: ON</button>
+  <button id="pvp-toggle">Mode: vs AI</button>
+  <button id="build-btn">Build Castle</button>
+  <button id="end-btn">End Turn</button>
+</div>
+
+<div id="legend">
+  <span class="leg-item"><span class="leg-dot" style="background:#5a8a4a"></span>Plains <span class="leg-val">+0</span></span>
+  <span class="leg-item"><span class="leg-dot" style="background:#2a7a30"></span>Forest <span class="leg-val">+2</span></span>
+  <span class="leg-item"><span class="leg-dot" style="background:#7a7a9a"></span>Mountain <span class="leg-val">+3</span></span>
+  <span class="leg-item"><span class="leg-dot" style="background:#7a8844"></span>Swamp <span class="leg-val">+1</span></span>
+  <span class="leg-item"><span class="leg-dot" style="background:#aa8833"></span>Castle <span class="leg-val">+5</span></span>
+  <span class="leg-item"><span class="leg-dot" style="background:#5eaaff"></span>Archer <span class="leg-val">+1 def</span></span>
+</div>
+
+<script type="module">
+  import { bootGame } from './src/game.js';
+  bootGame();
+</script>
+</body>
+</html>

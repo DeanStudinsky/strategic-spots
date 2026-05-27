@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c ':*)",
+      "Bash(file *.png \"field textures\"/*.png \"forest textures\"/*.png \"mountain textures\"/*.png \"swamp textures\"/*.png \"transition textures\"/*.png)",
+      "Bash(cp \"C:/Users/keshi/Code/Strategic Spots/world-of-dots.html\" \"C:/Users/keshi/Code/world-of-dots.backup.html\")",
+      "Read(//c/Users/keshi/Code/**)"
+    ]
+  }
+}
